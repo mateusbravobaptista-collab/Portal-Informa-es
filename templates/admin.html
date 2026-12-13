@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Painel do Formador — Portal de Formações do professor Mateus Bravo Baptista</title>
+<script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-100 text-slate-800 min-h-screen p-4">
+<div class="max-w-2xl mx-auto">
+<div class="flex justify-between items-start gap-3 mb-6">
+<div>
+<p class="text-xs text-blue-700 font-semibold">Portal de Formações do professor Mateus Bravo Baptista</p>
+<h1 class="text-xl font-bold text-blue-900">Painel do Formador</h1>
+</div>
+<div class="space-x-3 shrink-0">
+<a href="/" class="text-sm text-blue-700 underline">Ver Site</a>
+{% if session.get('logado') %}<a href="/sair" class="text-sm text-red-600 underline">Sair</a>{% endif %}
+</div>
+</div>
+{% if not session.get('logado') %}
+<form method="POST" class="bg-white p-6 rounded-lg shadow max-w-sm mx-auto mt-10">
+<h2 class="font-bold mb-4">Acesso Restrito</h2>
+{% if erro %}<p class="text-red-600 text-sm mb-3">{{ erro }}</p>{% endif %}
+<input type="password" name="senha" placeholder="Digite a senha de administrador" required class="w-full border p-2 rounded mb-4">
+<button type="submit" class="w-full bg-blue-900 text-white py-2 rounded font-medium">Entrar</button>
+</form>
+{% else %}
+<form method="POST" enctype="multipart/form-data" class="bg-white p-6 rounded-lg shadow mb-8 space-y-4">
+<h2 class="font-bold text-lg border-b pb-2">Publicar Nova Formação</h2>
+<div>
+<label class="block text-sm font-medium mb-1">Título da Aula / Estudo</label>
+<input type="text" name="titulo" required class="w-full border p-2 rounded">
+</div>
+<div>
+<label class="block text-sm font-medium mb-1">Categoria</label>
+<select name="categoria" class="w-full border p-2 rounded bg-white">
+<option value="Estudos Bíblicos">Estudos Bíblicos</option>
+<option value="Geometria">Geometria e Desenho</option>
+<option value="Formações Gerais">Formações Gerais</option>
+</select>
+</div>
+<div>
+<label class="block text-sm font-medium mb-1">Texto do Estudo / Explicação</label>
+<textarea name="conteudo" rows="6" required class="w-full border p-2 rounded"></textarea>
+</div>
+<div>
+<label class="block text-sm font-medium mb-1">Link do Vídeo no YouTube (Opcional)</label>
+<input type="url" name="video_url" placeholder="https://youtu.be/..." class="w-full border p-2 rounded">
+</div>
+<div>
+<label class="block text-sm font-medium mb-1">Link do Facebook (Opcional)</label>
+<input type="url" name="facebook_url" placeholder="https://www.facebook.com/..." class="w-full border p-2 rounded">
+</div>
+<div>
+<label class="block text-sm font-medium mb-1">Enviar Livro em PDF do Aparelho (Opcional)</label>
+<input type="file" name="pdf_file" accept=".pdf,application/pdf" class="w-full border p-2 rounded bg-white text-sm">
+</div>
+<div>
+<label class="block text-sm font-medium mb-1">Ou Link de Livro / PDF Externo (Opcional)</label>
+<input type="url" name="material_url" placeholder="https://drive.google.com/..." class="w-full border p-2 rounded">
+</div>
+<button type="submit" class="w-full bg-blue-900 text-white py-2 rounded font-bold">Publicar Formação</button>
+</form>
+<div class="bg-white p-6 rounded-lg shadow">
+<h2 class="font-bold text-lg mb-4">Formações Publicadas</h2>
+<ul class="divide-y">
+{% for aula in aulas %}
+<li class="py-3 flex justify-between items-center">
+<div>
+<p class="font-medium">{{ aula.titulo }}</p>
+<span class="text-xs text-slate-500">{{ aula.categoria }}</span>
+</div>
+<a href="/deletar/{{ aula.id }}" onclick="return confirm('Excluir esta formação?')" class="text-red-600 text-sm hover:underline">Excluir</a>
+</li>
+{% endfor %}
+</ul>
+</div>
+{% endif %}
+</div>
+</body>
+</html>
