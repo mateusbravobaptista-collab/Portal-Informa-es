@@ -131,6 +131,10 @@
       border-radius: 14px;
       padding: 20px;
     }
+    .modal p {
+      margin: 0 0 14px;
+      line-height: 1.7;
+    }
     .modal-head {
       display: flex;
       justify-content: space-between;
@@ -171,12 +175,18 @@
     .msg { font-size: 0.88rem; margin-top: 8px; color: #fca5a5; }
     .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
     .module-list { margin: 12px 0 0; padding-left: 18px; }
-    .module-list li { margin-bottom: 18px; }
+    .module-list li { margin-bottom: 22px; }
     .module-content {
       white-space: pre-line;
-      margin: 8px 0 10px;
-      line-height: 1.65;
+      margin: 0 0 14px;
+      line-height: 1.72;
       color: #e2e8f0;
+    }
+    .module-heading {
+      margin: 18px 0 8px;
+      font-weight: 700;
+      color: #93c5fd;
+      letter-spacing: 0.02em;
     }
   </style>
 </head>
@@ -402,28 +412,34 @@
       `).join("");
     }
 
+    function formatBlocks(text) {
+      const lines = String(text || "")
+        .split(/\r?\n/)
+        .map(line => line.trim())
+        .filter(Boolean);
+      if (!lines.length) return "";
+      return lines.map(line => {
+        const isHeading =
+          (line === line.toUpperCase() && /[A-ZÁÉÍÓÚÂÊÔÃÕÇ]{3,}/.test(line) && line.length <= 110) ||
+          /^(EXEMPLO PRÁTICO|DESAFIO PEDAGÓGICO|MOMENTO DE REFLEXÃO|SITUAÇÃO [AB]:|O QUE ESTA METODOLOGIA DESENVOLVE\?)/i.test(line);
+        const cls = isHeading ? "module-heading" : "module-content";
+        return `<p class="${cls}">${escapeHtml(line)}</p>`;
+      }).join("");
+    }
+
     function openCourse(id) {
       const course = state.courses.find(c => c.id === id);
       if (!course) return;
       document.getElementById("courseModalTitle").textContent = course.title;
-      const mods = (course.modules || []).map(m => {
-        const raw = String(m.content || "");
-        const paras = raw
-          .split(/\n\s*\n/)
-          .map(p => p.trim())
-          .filter(Boolean)
-          .map(p => `<p class="module-content">${escapeHtml(p)}</p>`)
-          .join("");
-        return `
-          <li>
-            <strong>${escapeHtml(m.title)}</strong> (${escapeHtml(m.duration || "")})
-            ${paras || `<p class="module-content">${escapeHtml(raw)}</p>`}
-          </li>
-        `;
-      }).join("");
+      const mods = (course.modules || []).map(m => `
+        <li>
+          <strong>${escapeHtml(m.title)}</strong> (${escapeHtml(m.duration || "")})
+          ${formatBlocks(m.content)}
+        </li>
+      `).join("");
       document.getElementById("courseModalBody").innerHTML = `
         <p><strong>Categoria:</strong> ${escapeHtml(course.category)} · <strong>Carga horária:</strong> ${escapeHtml(course.duration || "N/D")}</p>
-        <p class="module-content">${escapeHtml(course.summary)}</p>
+        ${formatBlocks(course.summary)}
         <h3>Módulos</h3>
         <ul class="module-list">${mods || "<li>Sem módulos registados.</li>"}</ul>
       `;
