@@ -133,7 +133,7 @@
     }
     .modal p {
       margin: 0 0 14px;
-      line-height: 1.7;
+      line-height: 1.72;
     }
     .modal-head {
       display: flex;
@@ -175,17 +175,17 @@
     .msg { font-size: 0.88rem; margin-top: 8px; color: #fca5a5; }
     .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
     .module-list { margin: 12px 0 0; padding-left: 18px; }
-    .module-list li { margin-bottom: 22px; }
-    .module-content {
+    .module-list li { margin-bottom: 24px; }
+    #courseModalBody p.module-content {
       white-space: pre-line;
-      margin: 0 0 14px;
-      line-height: 1.72;
+      margin: 0 0 16px !important;
+      line-height: 1.75 !important;
       color: #e2e8f0;
     }
-    .module-heading {
-      margin: 18px 0 8px;
-      font-weight: 700;
-      color: #93c5fd;
+    #courseModalBody p.module-heading {
+      margin: 22px 0 8px !important;
+      font-weight: 700 !important;
+      color: #93c5fd !important;
       letter-spacing: 0.02em;
     }
   </style>
@@ -323,29 +323,57 @@
       ]
     };
 
-    let state = loadState();
-    let activeCategory = "Todas";
-    let requestedRole = "Administrador";
+    function normalizeState(parsed) {
+      if (!parsed || typeof parsed !== "object") return structuredClone(DEFAULT_DATA);
+      return {
+        site: { ...DEFAULT_DATA.site, ...(parsed.site || {}) },
+        categories: Array.isArray(parsed.categories) && parsed.categories.length ? parsed.categories : [...DEFAULT_DATA.categories],
+        courses: Array.isArray(parsed.courses) ? parsed.courses : [...DEFAULT_DATA.courses]
+      };
+    }
 
-    function loadState() {
+    function loadLocalState() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
         if (!raw) return structuredClone(DEFAULT_DATA);
-        const parsed = JSON.parse(raw);
-        return {
-          site: { ...DEFAULT_DATA.site, ...(parsed.site || {}) },
-          categories: Array.isArray(parsed.categories) && parsed.categories.length ? parsed.categories : [...DEFAULT_DATA.categories],
-          courses: Array.isArray(parsed.courses) ? parsed.courses : [...DEFAULT_DATA.courses]
-        };
+        return normalizeState(JSON.parse(raw));
       } catch {
         return structuredClone(DEFAULT_DATA);
       }
     }
 
-    function saveState() {
+    let state = loadLocalState();
+    let activeCategory = "Todas";
+    let requestedRole = "Administrador";
+
+    async function syncStateFromServer() {
+      try {
+        const res = await fetch("/api/portal/state", { cache: "no-store" });
+        if (!res.ok) return;
+        const data = await res.json();
+        if (data && data.ok && data.state) {
+          state = normalizeState(data.state);
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+          renderAll();
+        }
+      } catch {}
+    }
+
+    async function saveState() {
       if (!isAuthenticated()) return;
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
       renderAll();
+      try {
+        const res = await fetch("/api/portal/state", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ state })
+        });
+        if (res.status === 401) {
+          sessionStorage.removeItem(SESSION_KEY);
+          openRestrictedModal(requestedRole);
+        }
+      } catch {}
     }
 
     function isAuthenticated() {
@@ -413,18 +441,25 @@
     }
 
     function formatBlocks(text) {
-      const lines = String(text || "")
-        .split(/\r?\n/)
+      let clean = String(text || "").replace(/\r\n/g, "\n").trim();
+      if (!clean) return "";
+
+      clean = clean.replace(
+        /\s+(?=(EXEMPLO PRÁTICO|DESAFIO PEDAGÓGICO|MOMENTO DE REFLEXÃO|O QUE ESTA METODOLOGIA DESENVOLVE\?|SITUAÇÃO [AB]:|\d+\.\d+\s+[A-ZÁÉÍÓÚÂÊÔÃÕÇ]))/g,
+        "\n\n"
+      );
+
+      return clean
+        .split(/\n+/)
         .map(line => line.trim())
-        .filter(Boolean);
-      if (!lines.length) return "";
-      return lines.map(line => {
-        const isHeading =
-          (line === line.toUpperCase() && /[A-ZÁÉÍÓÚÂÊÔÃÕÇ]{3,}/.test(line) && line.length <= 110) ||
-          /^(EXEMPLO PRÁTICO|DESAFIO PEDAGÓGICO|MOMENTO DE REFLEXÃO|SITUAÇÃO [AB]:|O QUE ESTA METODOLOGIA DESENVOLVE\?)/i.test(line);
-        const cls = isHeading ? "module-heading" : "module-content";
-        return `<p class="${cls}">${escapeHtml(line)}</p>`;
-      }).join("");
+        .filter(Boolean)
+        .map(line => {
+          const isHeading =
+            (line === line.toUpperCase() && /[A-ZÁÉÍÓÚÂÊÔÃÕÇ]{3,}/.test(line) && line.length <= 120) ||
+            /^(EXEMPLO PRÁTICO|DESAFIO PEDAGÓGICO|MOMENTO DE REFLEXÃO|SITUAÇÃO [AB]:|O QUE ESTA METODOLOGIA DESENVOLVE\?|\d+\.\d+\s+)/i.test(line);
+          return `<p class="${isHeading ? "module-heading" : "module-content"}">${escapeHtml(line)}</p>`;
+        })
+        .join("");
     }
 
     function openCourse(id) {
@@ -487,7 +522,7 @@
         document.getElementById("authPass").value = "";
         showAdminPanel(data.email || email);
       } catch {
-        msg.textContent = "Não foi possível validar o login no servidor. Configure a rota /api/admin/login no app.py.";
+        msg.textContent = "Não foi possível validar o login no servidor.";
       }
     });
 
@@ -739,11 +774,7 @@
       if (!isAuthenticated()) return openRestrictedModal(requestedRole);
       try {
         const parsed = JSON.parse(document.getElementById("jsonArea").value);
-        state = {
-          site: { ...DEFAULT_DATA.site, ...(parsed.site || {}) },
-          categories: Array.isArray(parsed.categories) && parsed.categories.length ? parsed.categories : [...DEFAULT_DATA.categories],
-          courses: Array.isArray(parsed.courses) ? parsed.courses : []
-        };
+        state = normalizeState(parsed);
         saveState();
         const sess = JSON.parse(sessionStorage.getItem(SESSION_KEY) || "{}");
         showAdminPanel(sess.email || "admin");
@@ -786,6 +817,7 @@
     }
 
     renderAll();
+    syncStateFromServer();
   </script>
 </body>
 </html>
