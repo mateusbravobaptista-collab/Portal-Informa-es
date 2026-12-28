@@ -14,8 +14,6 @@
       --muted: #94a3b8;
       --accent: #1d4ed8;
       --accent-hover: #2563eb;
-      --ok: #16a34a;
-      --warn: #d97706;
       --danger: #dc2626;
     }
     * { box-sizing: border-box; }
@@ -45,7 +43,7 @@
     .brand h1 { margin: 0; font-size: 1.15rem; }
     .brand p { margin: 2px 0 0; color: var(--muted); font-size: 0.85rem; }
     .actions { display: flex; flex-wrap: wrap; gap: 8px; }
-    button, .btn {
+    button {
       border: 1px solid var(--border);
       background: var(--surface-2);
       color: var(--text);
@@ -170,7 +168,7 @@
       border-radius: 8px;
       margin-bottom: 12px;
     }
-    .msg { font-size: 0.88rem; margin-top: 8px; }
+    .msg { font-size: 0.88rem; margin-top: 8px; color: #fca5a5; }
     .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
     .module-list { margin: 12px 0 0; padding-left: 18px; }
     .module-list li { margin-bottom: 8px; }
@@ -223,34 +221,26 @@
   <div id="adminModal" class="modal-backdrop">
     <div class="modal">
       <div class="modal-head">
-        <h2>Administração do Portal</h2>
+        <h2 id="adminModalTitle">Acesso Restrito</h2>
         <button type="button" onclick="closeModal('adminModal')">Fechar</button>
       </div>
 
       <div class="note">
-        Nota: Este ficheiro guarda alterações no navegador (<code>localStorage</code>). Para sincronizar alterações entre todos os dispositivos de forma permanente, ligue uma API/base de dados no <code>app.py</code>[span_3](start_span)[span_3](end_span).
+        Modo público: apenas leitura. Para editar conteúdos, valide o e-mail e a palavra-passe no servidor (<code>app.py</code>) e proteja as rotas de escrita no Render.
       </div>
 
       <div id="loginBox">
-        <div class="row" style="margin-bottom:12px;">
-          <button type="button" id="modeLoginBtn" class="btn-primary" onclick="setAuthMode('login')">Entrar</button>
-          <button type="button" id="modeSetupBtn" onclick="setAuthMode('setup')">Definir Acesso Admin</button>
-        </div>
-        <form id="authForm">
+        <form id="authForm" autocomplete="off">
           <div class="field">
-            <label>E-mail do Administrador</label>
-            <input type="email" id="authEmail" required placeholder="admin@exemplo.com" />
+            <label for="authEmail">E-mail do Administrador / Formador</label>
+            <input type="email" id="authEmail" required placeholder="nome@exemplo.com" />
           </div>
           <div class="field">
-            <label>Palavra-passe</label>
+            <label for="authPass">Palavra-passe</label>
             <input type="password" id="authPass" required placeholder="••••••••" />
           </div>
-          <div class="field" id="setupCodeField" style="display:none;">
-            <label>Código de autorização inicial</label>
-            <input type="text" id="authCode" placeholder="MATEUS2026" />
-          </div>
           <button type="submit" class="btn-primary" id="authSubmitBtn">Entrar</button>
-          <div id="authMsg" class="msg"></div>
+          <div id="authMsg" class="msg" role="alert"></div>
         </form>
       </div>
 
@@ -277,9 +267,7 @@
 
   <script>
     const STORAGE_KEY = "sala_formacao_mbb_v1";
-    const AUTH_KEY = "sala_formacao_mbb_auth_v1";
     const SESSION_KEY = "sala_formacao_mbb_session_v1";
-    const INIT_CODE = "MATEUS2026";
 
     const DEFAULT_DATA = {
       site: {
@@ -321,7 +309,7 @@
 
     let state = loadState();
     let activeCategory = "Todas";
-    let authMode = "login";
+    let requestedRole = "Administrador";
 
     function loadState() {
       try {
@@ -339,8 +327,20 @@
     }
 
     function saveState() {
+      if (!isAuthenticated()) return;
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
       renderAll();
+    }
+
+    function isAuthenticated() {
+      const raw = sessionStorage.getItem(SESSION_KEY);
+      if (!raw) return false;
+      try {
+        const sess = JSON.parse(raw);
+        return Boolean(sess && sess.authenticated && sess.email);
+      } catch {
+        return false;
+      }
     }
 
     function applyTheme() {
@@ -416,69 +416,60 @@
       document.getElementById(id).classList.remove("open");
     }
 
-    function setAuthMode(mode) {
-      authMode = mode;
-      document.getElementById("modeLoginBtn").className = mode === "login" ? "btn-primary" : "";
-      document.getElementById("modeSetupBtn").className = mode === "setup" ? "btn-primary" : "";
-      document.getElementById("setupCodeField").style.display = mode === "setup" ? "block" : "none";
-      document.getElementById("authSubmitBtn").textContent = mode === "setup" ? "Guardar Conta Admin" : "Entrar";
+    function openRestrictedModal(roleLabel) {
+      requestedRole = roleLabel;
+      document.getElementById("adminModalTitle").textContent = "Acesso Restrito — " + roleLabel;
       document.getElementById("authMsg").textContent = "";
-    }
+      document.getElementById("adminModal").classList.add("open");
 
-    async function hashPass(text) {
-      const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
-      return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("");
+      if (isAuthenticated()) {
+        const sess = JSON.parse(sessionStorage.getItem(SESSION_KEY));
+        showAdminPanel(sess.email);
+      } else {
+        document.getElementById("adminPanel").style.display = "none";
+        document.getElementById("loginBox").style.display = "block";
+      }
     }
 
     document.getElementById("authForm").addEventListener("submit", async (e) => {
       e.preventDefault();
       const email = document.getElementById("authEmail").value.trim().toLowerCase();
-      const pass = document.getElementById("authPass").value;
-      const code = document.getElementById("authCode").value.trim();
+      const password = document.getElementById("authPass").value;
       const msg = document.getElementById("authMsg");
-      const hash = await hashPass(pass);
+      msg.textContent = "";
 
-      if (authMode === "setup") {
-        const existing = localStorage.getItem(AUTH_KEY);
-        if (existing && code !== INIT_CODE) {
-          msg.textContent = "Conta já configurada. Use o código de autorização válido para redefinir.";
+      try {
+        const res = await fetch("/api/admin/login", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email, password, role: requestedRole })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data.ok) {
+          msg.textContent = data.error || "Credenciais inválidas ou acesso não autorizado no servidor.";
           return;
         }
-        if (!existing && code !== INIT_CODE) {
-          msg.textContent = "Código de autorização inicial inválido (use MATEUS2026).";
-          return;
-        }
-        localStorage.setItem(AUTH_KEY, JSON.stringify({ email, hash }));
-        sessionStorage.setItem(SESSION_KEY, email);
-        showAdminPanel(email);
-      } else {
-        const raw = localStorage.getItem(AUTH_KEY);
-        if (!raw) {
-          msg.textContent = "Ainda não existe conta de administrador. Clique em 'Definir Acesso Admin'.";
-          return;
-        }
-        const saved = JSON.parse(raw);
-        if (saved.email === email && saved.hash === hash) {
-          sessionStorage.setItem(SESSION_KEY, email);
-          showAdminPanel(email);
-        } else {
-          msg.textContent = "E-mail ou palavra-passe incorretos.";
-        }
+        sessionStorage.setItem(SESSION_KEY, JSON.stringify({ authenticated: true, email: data.email || email, role: requestedRole }));
+        document.getElementById("authPass").value = "";
+        showAdminPanel(data.email || email);
+      } catch {
+        msg.textContent = "Não foi possível validar o login no servidor. Configure a rota /api/admin/login no app.py.";
       }
     });
 
     function showAdminPanel(email) {
       document.getElementById("loginBox").style.display = "none";
       document.getElementById("adminPanel").style.display = "block";
-      document.getElementById("adminSessionLabel").textContent = "Sessão ativa: " + email;
+      document.getElementById("adminSessionLabel").textContent = `Sessão ativa (${requestedRole}): ${email}`;
       renderAdminSiteTab();
       renderAdminCoursesTab();
       renderAdminCategoriesTab();
       renderAdminBackupTab();
     }
 
-    function logoutAdmin() {
+    async function logoutAdmin() {
       sessionStorage.removeItem(SESSION_KEY);
+      try { await fetch("/api/admin/logout", { method: "POST" }); } catch {}
       document.getElementById("adminPanel").style.display = "none";
       document.getElementById("loginBox").style.display = "block";
     }
@@ -518,6 +509,7 @@
     }
 
     function saveSiteSettings() {
+      if (!isAuthenticated()) return openRestrictedModal(requestedRole);
       state.site = {
         ...state.site,
         title: document.getElementById("fTitle").value.trim(),
@@ -539,7 +531,6 @@
     }
 
     function renderAdminCoursesTab() {
-      const catOptions = state.categories.filter(c => c !== "Todas");
       const listHtml = state.courses.map((c, idx) => `
         <div class="module-item">
           <div class="row" style="justify-content:space-between;">
@@ -557,11 +548,11 @@
         <button type="button" class="btn-primary" style="margin-bottom:12px;" onclick="editCourse(-1)">+ Nova Formação</button>
         <div>${listHtml}</div>
         <div id="courseEditor" style="margin-top:14px;"></div>
-        <input type="hidden" id="catListCache" value="${escapeAttr(JSON.stringify(catOptions))}">
       `;
     }
 
     function editCourse(idx) {
+      if (!isAuthenticated()) return openRestrictedModal(requestedRole);
       const cats = state.categories.filter(c => c !== "Todas");
       const c = idx >= 0 ? structuredClone(state.courses[idx]) : {
         id: "formacao-" + Date.now(),
@@ -576,7 +567,7 @@
         modules: [{ title: "Módulo 1", duration: "5h", content: "" }]
       };
 
-      const modsHtml = (c.modules || []).map((m, i) => `
+      const modsHtml = (c.modules || []).map(m => `
         <div class="module-item">
           <div class="field"><label>Título do Módulo</label><input class="m-title" value="${escapeAttr(m.title)}"></div>
           <div class="field"><label>Duração</label><input class="m-dur" value="${escapeAttr(m.duration || "")}"></div>
@@ -622,6 +613,7 @@
     }
 
     function saveCourse(idx, id) {
+      if (!isAuthenticated()) return openRestrictedModal(requestedRole);
       const modules = Array.from(document.querySelectorAll("#editorModules .module-item")).map(el => ({
         title: el.querySelector(".m-title").value.trim(),
         duration: el.querySelector(".m-dur").value.trim(),
@@ -646,6 +638,7 @@
     }
 
     function deleteCourse(idx) {
+      if (!isAuthenticated()) return openRestrictedModal(requestedRole);
       if (!confirm("Apagar esta formação?")) return;
       state.courses.splice(idx, 1);
       saveState();
@@ -669,6 +662,7 @@
     }
 
     function addCategory() {
+      if (!isAuthenticated()) return openRestrictedModal(requestedRole);
       const val = document.getElementById("newCatInput").value.trim();
       if (!val || state.categories.includes(val)) return;
       state.categories.push(val);
@@ -677,6 +671,7 @@
     }
 
     function renameCategory(idx, nextVal) {
+      if (!isAuthenticated()) return openRestrictedModal(requestedRole);
       const prev = state.categories[idx];
       const clean = nextVal.trim();
       if (!clean || prev === "Todas") return;
@@ -687,6 +682,7 @@
     }
 
     function deleteCategory(idx) {
+      if (!isAuthenticated()) return openRestrictedModal(requestedRole);
       const cat = state.categories[idx];
       if (cat === "Todas") return;
       state.categories.splice(idx, 1);
@@ -706,6 +702,7 @@
     }
 
     function importJson() {
+      if (!isAuthenticated()) return openRestrictedModal(requestedRole);
       try {
         const parsed = JSON.parse(document.getElementById("jsonArea").value);
         state = {
@@ -714,7 +711,8 @@
           courses: Array.isArray(parsed.courses) ? parsed.courses : []
         };
         saveState();
-        showAdminPanel(sessionStorage.getItem(SESSION_KEY) || "admin");
+        const sess = JSON.parse(sessionStorage.getItem(SESSION_KEY) || "{}");
+        showAdminPanel(sess.email || "admin");
         alert("JSON importado com sucesso.");
       } catch {
         alert("JSON inválido.");
@@ -722,6 +720,7 @@
     }
 
     function downloadJson() {
+      if (!isAuthenticated()) return openRestrictedModal(requestedRole);
       const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
       const a = document.createElement("a");
       a.href = URL.createObjectURL(blob);
@@ -730,10 +729,12 @@
     }
 
     function resetDefault() {
+      if (!isAuthenticated()) return openRestrictedModal(requestedRole);
       if (!confirm("Repor dados iniciais?")) return;
       state = structuredClone(DEFAULT_DATA);
       saveState();
-      showAdminPanel(sessionStorage.getItem(SESSION_KEY) || "admin");
+      const sess = JSON.parse(sessionStorage.getItem(SESSION_KEY) || "{}");
+      showAdminPanel(sess.email || "admin");
     }
 
     function escapeHtml(str) {
@@ -741,19 +742,8 @@
     }
     function escapeAttr(str) { return escapeHtml(str); }
 
-    document.getElementById("btnAdmin").addEventListener("click", () => {
-      document.getElementById("adminModal").classList.add("open");
-      const session = sessionStorage.getItem(SESSION_KEY);
-      if (session) showAdminPanel(session);
-      else {
-        document.getElementById("adminPanel").style.display = "none";
-        document.getElementById("loginBox").style.display = "block";
-      }
-    });
-
-    document.getElementById("btnTrainer").addEventListener("click", () => {
-      document.getElementById("btnAdmin").click();
-    });
+    document.getElementById("btnAdmin").addEventListener("click", () => openRestrictedModal("Administrador"));
+    document.getElementById("btnTrainer").addEventListener("click", () => openRestrictedModal("Formador"));
 
     function renderAll() {
       applyTheme();
