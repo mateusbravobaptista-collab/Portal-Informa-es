@@ -1,41 +1,775 @@
 <!DOCTYPE html>
 <html lang="pt">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Portal de Formações do professor Mateus Bravo Baptista</title>
-    <script src="https://cdn.tailwindcss.com"></script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sala de Formação do Professor Mateus Bravo Baptista</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --surface: #141a29;
+      --surface-2: #1e293b;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #1d4ed8;
+      --accent-hover: #2563eb;
+      --danger: #dc2626;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    header {
+      background: #0f172a;
+      border-bottom: 1px solid var(--border);
+      padding: 16px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    .wrap { max-width: 1080px; margin: 0 auto; padding: 0 16px; }
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .brand h1 { margin: 0; font-size: 1.15rem; }
+    .brand p { margin: 2px 0 0; color: var(--muted); font-size: 0.85rem; }
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    button {
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      padding: 9px 14px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.9rem;
+      font-weight: 600;
+    }
+    button:hover { border-color: #64748b; }
+    .btn-primary { background: var(--accent); border-color: var(--accent); }
+    .btn-primary:hover { background: var(--accent-hover); }
+    .btn-danger { background: #7f1d1d; border-color: var(--danger); }
+    .banner {
+      margin: 20px 0;
+      padding: 16px 18px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, rgba(29,78,216,0.22), rgba(30,41,59,0.9));
+      border: 1px solid rgba(96,165,250,0.35);
+    }
+    .banner h2 { margin: 0 0 6px; font-size: 1.1rem; }
+    .banner p { margin: 0; color: #dbeafe; font-size: 0.95rem; }
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 18px 0;
+    }
+    .tab.active {
+      background: var(--accent);
+      border-color: var(--accent);
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      gap: 16px;
+      margin-bottom: 32px;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .badge {
+      display: inline-block;
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(59,130,246,0.18);
+      color: #93c5fd;
+      width: fit-content;
+    }
+    .card h3 { margin: 0; font-size: 1.05rem; }
+    .card p { margin: 0; color: var(--muted); font-size: 0.9rem; }
+    .card-footer { margin-top: auto; padding-top: 8px; }
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 20px 0 36px;
+      color: var(--muted);
+      font-size: 0.85rem;
+    }
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2,6,23,0.82);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      width: 100%;
+      max-width: 780px;
+      max-height: 90vh;
+      overflow-y: auto;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
+    }
+    .modal-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    .modal-head h2 { margin: 0; font-size: 1.15rem; }
+    .field { margin-bottom: 12px; }
+    .field label { display: block; font-size: 0.85rem; color: var(--muted); margin-bottom: 4px; }
+    input, textarea, select {
+      width: 100%;
+      padding: 9px 11px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #0f172a;
+      color: var(--text);
+      font-size: 0.92rem;
+    }
+    textarea { min-height: 84px; resize: vertical; }
+    .admin-nav { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+    .module-item {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+      margin-bottom: 8px;
+      background: #0f172a;
+    }
+    .note {
+      font-size: 0.82rem;
+      color: #fde68a;
+      background: rgba(217,119,6,0.14);
+      border: 1px solid rgba(245,158,11,0.35);
+      padding: 10px 12px;
+      border-radius: 8px;
+      margin-bottom: 12px;
+    }
+    .msg { font-size: 0.88rem; margin-top: 8px; color: #fca5a5; }
+    .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .module-list { margin: 12px 0 0; padding-left: 18px; }
+    .module-list li { margin-bottom: 18px; }
+    .module-content {
+      white-space: pre-line;
+      margin: 8px 0 10px;
+      line-height: 1.65;
+      color: #e2e8f0;
+    }
+  </style>
 </head>
-<body class="bg-slate-100 text-slate-800 min-h-screen flex flex-col">
-    <header class="bg-blue-900 text-white p-4 shadow-md">
-        <div class="max-w-4xl mx-auto flex justify-between items-center gap-3">
-            <a href="/" class="text-base sm:text-xl font-bold leading-snug">Portal de Formações do professor Mateus Bravo Baptista</a>
-            <a href="/admin" class="text-xs sm:text-sm bg-blue-700 hover:bg-blue-600 px-3 py-1.5 rounded shrink-0">Área do Formador</a>
-        </div>
-    </header>
+<body>
+  <header>
+    <div class="wrap topbar">
+      <div class="brand">
+        <h1 id="siteTitle">Sala de Formação do Professor Mateus Bravo Baptista</h1>
+        <p id="siteSubtitle">Autoformação orientada, recursos pedagógicos e materiais de estudo</p>
+      </div>
+      <div class="actions">
+        <button id="btnTrainer" type="button">Área do Formador</button>
+        <button id="btnAdmin" class="btn-primary" type="button">Acesso Administrador</button>
+      </div>
+    </div>
+  </header>
 
-    <main class="max-w-4xl mx-auto p-4 flex-grow w-full">
-        <div class="flex flex-wrap gap-2 mb-6">
-            <a href="/" class="px-4 py-2 rounded-full text-sm font-medium {{ 'bg-blue-900 text-white' if not categoria_atual else 'bg-white text-slate-700 shadow' }}">Todas</a>
-            <a href="/?categoria=Estudos Bíblicos" class="px-4 py-2 rounded-full text-sm font-medium {{ 'bg-blue-900 text-white' if categoria_atual == 'Estudos Bíblicos' else 'bg-white text-slate-700 shadow' }}">Estudos Bíblicos</a>
-            <a href="/?categoria=Geometria" class="px-4 py-2 rounded-full text-sm font-medium {{ 'bg-blue-900 text-white' if categoria_atual == 'Geometria' else 'bg-white text-slate-700 shadow' }}">Geometria e Desenho</a>
-            <a href="/?categoria=Formações Gerais" class="px-4 py-2 rounded-full text-sm font-medium {{ 'bg-blue-900 text-white' if categoria_atual == 'Formações Gerais' else 'bg-white text-slate-700 shadow' }}">Formações Gerais</a>
+  <main class="wrap">
+    <section id="welcomeBanner" class="banner">
+      <h2 id="bannerTitle">Bem-vindo à Sala de Formação</h2>
+      <p id="bannerText">Consulte as formações disponíveis, filtre por categoria ou entre na administração para editar conteúdos.</p>
+    </section>
+
+    <nav id="categoryTabs" class="tabs" aria-label="Categorias"></nav>
+    <section id="coursesGrid" class="grid"></section>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <div id="footerAuthor"><strong>Professor Mateus Bravo Baptista</strong> — Formador</div>
+      <div id="footerContact">Malanje, Angola</div>
+      <div id="footerCopy">© 2026 Sala de Formação do Professor Mateus Bravo Baptista. Todos os direitos reservados.</div>
+    </div>
+  </footer>
+
+  <!-- Modal Detalhe da Formação -->
+  <div id="courseModal" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-head">
+        <h2 id="courseModalTitle">Formação</h2>
+        <button type="button" onclick="closeModal('courseModal')">Fechar</button>
+      </div>
+      <div id="courseModalBody"></div>
+    </div>
+  </div>
+
+  <!-- Modal Login / Painel Administrador -->
+  <div id="adminModal" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-head">
+        <h2 id="adminModalTitle">Acesso Restrito</h2>
+        <button type="button" onclick="closeModal('adminModal')">Fechar</button>
+      </div>
+
+      <div class="note">
+        Modo público: apenas leitura. Para editar conteúdos, valide o e-mail e a palavra-passe no servidor (<code>app.py</code>) e proteja as rotas de escrita no Render.
+      </div>
+
+      <div id="loginBox">
+        <form id="authForm" autocomplete="off">
+          <div class="field">
+            <label for="authEmail">E-mail do Administrador / Formador</label>
+            <input type="email" id="authEmail" required placeholder="nome@exemplo.com" />
+          </div>
+          <div class="field">
+            <label for="authPass">Palavra-passe</label>
+            <input type="password" id="authPass" required placeholder="••••••••" />
+          </div>
+          <button type="submit" class="btn-primary" id="authSubmitBtn">Entrar</button>
+          <div id="authMsg" class="msg" role="alert"></div>
+        </form>
+      </div>
+
+      <div id="adminPanel" style="display:none;">
+        <div class="row" style="justify-content:space-between; margin-bottom:12px;">
+          <span id="adminSessionLabel" style="font-size:0.85rem; color:#93c5fd;"></span>
+          <button type="button" class="btn-danger" onclick="logoutAdmin()">Sair</button>
         </div>
 
-        <div class="grid gap-4 md:grid-cols-2">
-            {% for aula in aulas %}
-            <div class="bg-white p-5 rounded-lg shadow hover:shadow-md transition flex flex-col justify-between">
-                <div>
-                    <span class="text-xs font-semibold uppercase tracking-wider text-blue-700 bg-blue-50 px-2 py-1 rounded">{{ aula.categoria }}</span>
-                    <h2 class="text-lg font-bold mt-2">{{ aula.titulo }}</h2>
-                    <p class="text-slate-600 text-sm mt-2 line-clamp-3">{{ aula.conteudo }}</p>
-                </div>
-                <a href="/aula/{{ aula.id }}" class="mt-4 inline-block text-center bg-blue-900 text-white py-2 px-4 rounded font-medium hover:bg-blue-800">Acessar Formação</a>
-            </div>
-            {% else %}
-            <p class="text-slate-500 col-span-2 text-center py-10">Nenhuma formação publicada nesta categoria ainda.</p>
-            {% endfor %}
+        <div class="admin-nav">
+          <button type="button" class="btn-primary" onclick="switchAdminTab('site', this)">Site e Perfil</button>
+          <button type="button" onclick="switchAdminTab('courses', this)">Formações</button>
+          <button type="button" onclick="switchAdminTab('categories', this)">Abas</button>
+          <button type="button" onclick="switchAdminTab('backup', this)">Backup JSON</button>
         </div>
-    </main>
+
+        <div id="adminTabSite"></div>
+        <div id="adminTabCourses" style="display:none;"></div>
+        <div id="adminTabCategories" style="display:none;"></div>
+        <div id="adminTabBackup" style="display:none;"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "sala_formacao_mbb_v1";
+    const SESSION_KEY = "sala_formacao_mbb_session_v1";
+
+    const DEFAULT_DATA = {
+      site: {
+        title: "Sala de Formação do Professor Mateus Bravo Baptista",
+        subtitle: "Autoformação orientada, recursos pedagógicos e materiais de estudo",
+        trainerLabel: "Área do Formador",
+        adminLabel: "Acesso Administrador",
+        ctaLabel: "Acessar Formação",
+        accent: "#1d4ed8",
+        bannerActive: true,
+        bannerTitle: "Bem-vindo à Sala de Formação",
+        bannerText: "Consulte as formações disponíveis ou entre na administração para editar textos, abas e módulos.",
+        authorName: "Professor Mateus Bravo Baptista",
+        authorRole: "Formador",
+        authorBio: "Formação pedagógica, didática e materiais de apoio.",
+        contact: "Malanje, Angola",
+        copyright: "© 2026 Sala de Formação do Professor Mateus Bravo Baptista. Todos os direitos reservados."
+      },
+      categories: ["Todas", "Formações Gerais"],
+      courses: [
+        {
+          id: "metodologias-ativas-primario",
+          title: "METODOLOGIAS ACTIVAS NO ENSINO PRIMÁRIO",
+          category: "Formações Gerais",
+          modality: "Autoformação orientada",
+          audience: "Professores do Ensino Primário",
+          area: "Didática e Pedagogia",
+          duration: "40 horas",
+          status: "ativo",
+          summary: "Formação pedagógica para professores focada em participação discente, trabalho colaborativo e avaliação formativa.",
+          modules: [
+            { title: "Módulo 1 — Fundamentos das Metodologias Activas", duration: "10h", content: "Princípios da aprendizagem centrada no aluno e planeamento de aula." },
+            { title: "Módulo 2 — Sala de Aula Invertida e Estações", duration: "15h", content: "Organização de espaços e roteiros para turmas do ensino primário." },
+            { title: "Módulo 3 — Avaliação Formativa e Portefólios", duration: "15h", content: "Rubricas práticas e acompanhamento contínuo." }
+          ]
+        }
+      ]
+    };
+
+    let state = loadState();
+    let activeCategory = "Todas";
+    let requestedRole = "Administrador";
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return structuredClone(DEFAULT_DATA);
+        const parsed = JSON.parse(raw);
+        return {
+          site: { ...DEFAULT_DATA.site, ...(parsed.site || {}) },
+          categories: Array.isArray(parsed.categories) && parsed.categories.length ? parsed.categories : [...DEFAULT_DATA.categories],
+          courses: Array.isArray(parsed.courses) ? parsed.courses : [...DEFAULT_DATA.courses]
+        };
+      } catch {
+        return structuredClone(DEFAULT_DATA);
+      }
+    }
+
+    function saveState() {
+      if (!isAuthenticated()) return;
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      renderAll();
+    }
+
+    function isAuthenticated() {
+      const raw = sessionStorage.getItem(SESSION_KEY);
+      if (!raw) return false;
+      try {
+        const sess = JSON.parse(raw);
+        return Boolean(sess && sess.authenticated && sess.email);
+      } catch {
+        return false;
+      }
+    }
+
+    function applyTheme() {
+      document.documentElement.style.setProperty("--accent", state.site.accent || "#1d4ed8");
+      document.title = state.site.title || DEFAULT_DATA.site.title;
+      document.getElementById("siteTitle").textContent = state.site.title;
+      document.getElementById("siteSubtitle").textContent = state.site.subtitle;
+      document.getElementById("btnTrainer").textContent = state.site.trainerLabel;
+      document.getElementById("btnAdmin").textContent = state.site.adminLabel;
+
+      const banner = document.getElementById("welcomeBanner");
+      banner.style.display = state.site.bannerActive ? "block" : "none";
+      document.getElementById("bannerTitle").textContent = state.site.bannerTitle;
+      document.getElementById("bannerText").textContent = state.site.bannerText;
+
+      document.getElementById("footerAuthor").innerHTML = `<strong>${escapeHtml(state.site.authorName)}</strong> — ${escapeHtml(state.site.authorRole)}`;
+      document.getElementById("footerContact").textContent = state.site.contact;
+      document.getElementById("footerCopy").textContent = state.site.copyright;
+    }
+
+    function renderTabs() {
+      const container = document.getElementById("categoryTabs");
+      const cats = state.categories.includes("Todas") ? state.categories : ["Todas", ...state.categories];
+      if (!cats.includes(activeCategory)) activeCategory = "Todas";
+      container.innerHTML = "";
+      cats.forEach(cat => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "tab" + (cat === activeCategory ? " active" : "");
+        btn.textContent = cat;
+        btn.onclick = () => { activeCategory = cat; renderCourses(); renderTabs(); };
+        container.appendChild(btn);
+      });
+    }
+
+    function renderCourses() {
+      const grid = document.getElementById("coursesGrid");
+      const visible = state.courses.filter(c => c.status === "ativo" && (activeCategory === "Todas" || c.category === activeCategory));
+      if (!visible.length) {
+        grid.innerHTML = `<div class="card"><h3>Sem formações nesta categoria</h3><p>Adicione ou publique uma formação no painel de administração.</p></div>`;
+        return;
+      }
+      grid.innerHTML = visible.map(c => `
+        <article class="card">
+          <span class="badge">${escapeHtml(c.category)}</span>
+          <h3>${escapeHtml(c.title)}</h3>
+          <p>${escapeHtml(c.summary)}</p>
+          <p><strong>Modalidade:</strong> ${escapeHtml(c.modality)} · <strong>Público:</strong> ${escapeHtml(c.audience)}</p>
+          <div class="card-footer">
+            <button type="button" class="btn-primary" onclick="openCourse('${c.id}')">${escapeHtml(state.site.ctaLabel)}</button>
+          </div>
+        </article>
+      `).join("");
+    }
+
+    function openCourse(id) {
+      const course = state.courses.find(c => c.id === id);
+      if (!course) return;
+      document.getElementById("courseModalTitle").textContent = course.title;
+      const mods = (course.modules || []).map(m => {
+        const raw = String(m.content || "");
+        const paras = raw
+          .split(/\n\s*\n/)
+          .map(p => p.trim())
+          .filter(Boolean)
+          .map(p => `<p class="module-content">${escapeHtml(p)}</p>`)
+          .join("");
+        return `
+          <li>
+            <strong>${escapeHtml(m.title)}</strong> (${escapeHtml(m.duration || "")})
+            ${paras || `<p class="module-content">${escapeHtml(raw)}</p>`}
+          </li>
+        `;
+      }).join("");
+      document.getElementById("courseModalBody").innerHTML = `
+        <p><strong>Categoria:</strong> ${escapeHtml(course.category)} · <strong>Carga horária:</strong> ${escapeHtml(course.duration || "N/D")}</p>
+        <p class="module-content">${escapeHtml(course.summary)}</p>
+        <h3>Módulos</h3>
+        <ul class="module-list">${mods || "<li>Sem módulos registados.</li>"}</ul>
+      `;
+      document.getElementById("courseModal").classList.add("open");
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.remove("open");
+    }
+
+    function openRestrictedModal(roleLabel) {
+      requestedRole = roleLabel;
+      document.getElementById("adminModalTitle").textContent = "Acesso Restrito — " + roleLabel;
+      document.getElementById("authMsg").textContent = "";
+      document.getElementById("adminModal").classList.add("open");
+
+      if (isAuthenticated()) {
+        const sess = JSON.parse(sessionStorage.getItem(SESSION_KEY));
+        showAdminPanel(sess.email);
+      } else {
+        document.getElementById("adminPanel").style.display = "none";
+        document.getElementById("loginBox").style.display = "block";
+      }
+    }
+
+    document.getElementById("authForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const email = document.getElementById("authEmail").value.trim().toLowerCase();
+      const password = document.getElementById("authPass").value;
+      const msg = document.getElementById("authMsg");
+      msg.textContent = "";
+
+      try {
+        const res = await fetch("/api/admin/login", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email, password, role: requestedRole })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data.ok) {
+          msg.textContent = data.error || "Credenciais inválidas ou acesso não autorizado no servidor.";
+          return;
+        }
+        sessionStorage.setItem(SESSION_KEY, JSON.stringify({ authenticated: true, email: data.email || email, role: requestedRole }));
+        document.getElementById("authPass").value = "";
+        showAdminPanel(data.email || email);
+      } catch {
+        msg.textContent = "Não foi possível validar o login no servidor. Configure a rota /api/admin/login no app.py.";
+      }
+    });
+
+    function showAdminPanel(email) {
+      document.getElementById("loginBox").style.display = "none";
+      document.getElementById("adminPanel").style.display = "block";
+      document.getElementById("adminSessionLabel").textContent = `Sessão ativa (${requestedRole}): ${email}`;
+      renderAdminSiteTab();
+      renderAdminCoursesTab();
+      renderAdminCategoriesTab();
+      renderAdminBackupTab();
+    }
+
+    async function logoutAdmin() {
+      sessionStorage.removeItem(SESSION_KEY);
+      try { await fetch("/api/admin/logout", { method: "POST" }); } catch {}
+      document.getElementById("adminPanel").style.display = "none";
+      document.getElementById("loginBox").style.display = "block";
+    }
+
+    function switchAdminTab(tab, btn) {
+      ["site", "courses", "categories", "backup"].forEach(t => {
+        document.getElementById("adminTab" + t[0].toUpperCase() + t.slice(1)).style.display = t === tab ? "block" : "none";
+      });
+      document.querySelectorAll(".admin-nav button").forEach(b => b.classList.remove("btn-primary"));
+      if (btn) btn.classList.add("btn-primary");
+    }
+
+    function renderAdminSiteTab() {
+      const s = state.site;
+      document.getElementById("adminTabSite").innerHTML = `
+        <div class="field"><label>Título do Portal</label><input id="fTitle" value="${escapeAttr(s.title)}"></div>
+        <div class="field"><label>Subtítulo</label><input id="fSubtitle" value="${escapeAttr(s.subtitle)}"></div>
+        <div class="row">
+          <div class="field" style="flex:1"><label>Botão Formador</label><input id="fTrainer" value="${escapeAttr(s.trainerLabel)}"></div>
+          <div class="field" style="flex:1"><label>Botão Admin</label><input id="fAdmin" value="${escapeAttr(s.adminLabel)}"></div>
+          <div class="field" style="flex:1"><label>Botão Cartão</label><input id="fCta" value="${escapeAttr(s.ctaLabel)}"></div>
+        </div>
+        <div class="row">
+          <div class="field" style="flex:1"><label>Cor de Destaque</label><input type="color" id="fAccent" value="${escapeAttr(s.accent || '#1d4ed8')}"></div>
+          <div class="field" style="flex:1"><label>Banner Ativo</label><select id="fBannerActive"><option value="true" ${s.bannerActive ? "selected" : ""}>Sim</option><option value="false" ${!s.bannerActive ? "selected" : ""}>Não</option></select></div>
+        </div>
+        <div class="field"><label>Título do Banner</label><input id="fBannerTitle" value="${escapeAttr(s.bannerTitle)}"></div>
+        <div class="field"><label>Texto do Banner</label><textarea id="fBannerText">${escapeHtml(s.bannerText)}</textarea></div>
+        <div class="row">
+          <div class="field" style="flex:1"><label>Nome do Formador</label><input id="fAuthorName" value="${escapeAttr(s.authorName)}"></div>
+          <div class="field" style="flex:1"><label>Cargo</label><input id="fAuthorRole" value="${escapeAttr(s.authorRole)}"></div>
+        </div>
+        <div class="field"><label>Contacto / Localização</label><input id="fContact" value="${escapeAttr(s.contact)}"></div>
+        <div class="field"><label>Rodapé / Direitos</label><input id="fCopy" value="${escapeAttr(s.copyright)}"></div>
+        <button type="button" class="btn-primary" onclick="saveSiteSettings()">Guardar Configurações</button>
+      `;
+    }
+
+    function saveSiteSettings() {
+      if (!isAuthenticated()) return openRestrictedModal(requestedRole);
+      state.site = {
+        ...state.site,
+        title: document.getElementById("fTitle").value.trim(),
+        subtitle: document.getElementById("fSubtitle").value.trim(),
+        trainerLabel: document.getElementById("fTrainer").value.trim(),
+        adminLabel: document.getElementById("fAdmin").value.trim(),
+        ctaLabel: document.getElementById("fCta").value.trim(),
+        accent: document.getElementById("fAccent").value,
+        bannerActive: document.getElementById("fBannerActive").value === "true",
+        bannerTitle: document.getElementById("fBannerTitle").value.trim(),
+        bannerText: document.getElementById("fBannerText").value.trim(),
+        authorName: document.getElementById("fAuthorName").value.trim(),
+        authorRole: document.getElementById("fAuthorRole").value.trim(),
+        contact: document.getElementById("fContact").value.trim(),
+        copyright: document.getElementById("fCopy").value.trim()
+      };
+      saveState();
+      alert("Configurações guardadas.");
+    }
+
+    function renderAdminCoursesTab() {
+      const listHtml = state.courses.map((c, idx) => `
+        <div class="module-item">
+          <div class="row" style="justify-content:space-between;">
+            <strong>${escapeHtml(c.title)}</strong>
+            <span class="badge">${escapeHtml(c.status)}</span>
+          </div>
+          <div class="row" style="margin-top:8px;">
+            <button type="button" onclick="editCourse(${idx})">Editar</button>
+            <button type="button" class="btn-danger" onclick="deleteCourse(${idx})">Apagar</button>
+          </div>
+        </div>
+      `).join("");
+
+      document.getElementById("adminTabCourses").innerHTML = `
+        <button type="button" class="btn-primary" style="margin-bottom:12px;" onclick="editCourse(-1)">+ Nova Formação</button>
+        <div>${listHtml}</div>
+        <div id="courseEditor" style="margin-top:14px;"></div>
+      `;
+    }
+
+    function editCourse(idx) {
+      if (!isAuthenticated()) return openRestrictedModal(requestedRole);
+      const cats = state.categories.filter(c => c !== "Todas");
+      const c = idx >= 0 ? structuredClone(state.courses[idx]) : {
+        id: "formacao-" + Date.now(),
+        title: "",
+        category: cats[0] || "Formações Gerais",
+        modality: "Autoformação orientada",
+        audience: "Professores",
+        area: "Pedagogia",
+        duration: "20 horas",
+        status: "ativo",
+        summary: "",
+        modules: [{ title: "Módulo 1", duration: "5h", content: "" }]
+      };
+
+      const modsHtml = (c.modules || []).map(m => `
+        <div class="module-item">
+          <div class="field"><label>Título do Módulo</label><input class="m-title" value="${escapeAttr(m.title)}"></div>
+          <div class="field"><label>Duração</label><input class="m-dur" value="${escapeAttr(m.duration || "")}"></div>
+          <div class="field"><label>Conteúdo</label><textarea class="m-content">${escapeHtml(m.content || "")}</textarea></div>
+          <button type="button" class="btn-danger" onclick="this.parentElement.remove()">Remover Módulo</button>
+        </div>
+      `).join("");
+
+      document.getElementById("courseEditor").innerHTML = `
+        <div class="card">
+          <h3>${idx >= 0 ? "Editar Formação" : "Criar Formação"}</h3>
+          <div class="field"><label>Título</label><input id="cTitle" value="${escapeAttr(c.title)}"></div>
+          <div class="row">
+            <div class="field" style="flex:1"><label>Categoria</label><select id="cCat">${cats.map(cat => `<option ${cat === c.category ? "selected" : ""}>${escapeHtml(cat)}</option>`).join("")}</select></div>
+            <div class="field" style="flex:1"><label>Estado</label><select id="cStatus"><option value="ativo" ${c.status === "ativo" ? "selected" : ""}>ativo</option><option value="rascunho" ${c.status === "rascunho" ? "selected" : ""}>rascunho</option></select></div>
+          </div>
+          <div class="row">
+            <div class="field" style="flex:1"><label>Modalidade</label><input id="cMod" value="${escapeAttr(c.modality)}"></div>
+            <div class="field" style="flex:1"><label>Público-alvo</label><input id="cAud" value="${escapeAttr(c.audience)}"></div>
+            <div class="field" style="flex:1"><label>Duração</label><input id="cDur" value="${escapeAttr(c.duration)}"></div>
+          </div>
+          <div class="field"><label>Resumo</label><textarea id="cSum">${escapeHtml(c.summary)}</textarea></div>
+          <div id="editorModules">${modsHtml}</div>
+          <div class="row">
+            <button type="button" onclick="addEditorModule()">+ Adicionar Módulo</button>
+            <button type="button" class="btn-primary" onclick="saveCourse(${idx}, '${escapeAttr(c.id)}')">Guardar Formação</button>
+          </div>
+        </div>
+      `;
+    }
+
+    function addEditorModule() {
+      const box = document.getElementById("editorModules");
+      const div = document.createElement("div");
+      div.className = "module-item";
+      div.innerHTML = `
+        <div class="field"><label>Título do Módulo</label><input class="m-title"></div>
+        <div class="field"><label>Duração</label><input class="m-dur"></div>
+        <div class="field"><label>Conteúdo</label><textarea class="m-content"></textarea></div>
+        <button type="button" class="btn-danger" onclick="this.parentElement.remove()">Remover Módulo</button>
+      `;
+      box.appendChild(div);
+    }
+
+    function saveCourse(idx, id) {
+      if (!isAuthenticated()) return openRestrictedModal(requestedRole);
+      const modules = Array.from(document.querySelectorAll("#editorModules .module-item")).map(el => ({
+        title: el.querySelector(".m-title").value.trim(),
+        duration: el.querySelector(".m-dur").value.trim(),
+        content: el.querySelector(".m-content").value.trim()
+      }));
+      const item = {
+        id,
+        title: document.getElementById("cTitle").value.trim(),
+        category: document.getElementById("cCat").value,
+        status: document.getElementById("cStatus").value,
+        modality: document.getElementById("cMod").value.trim(),
+        audience: document.getElementById("cAud").value.trim(),
+        duration: document.getElementById("cDur").value.trim(),
+        summary: document.getElementById("cSum").value.trim(),
+        modules
+      };
+      if (!item.title) return alert("Indique o título da formação.");
+      if (idx >= 0) state.courses[idx] = item;
+      else state.courses.unshift(item);
+      saveState();
+      renderAdminCoursesTab();
+    }
+
+    function deleteCourse(idx) {
+      if (!isAuthenticated()) return openRestrictedModal(requestedRole);
+      if (!confirm("Apagar esta formação?")) return;
+      state.courses.splice(idx, 1);
+      saveState();
+      renderAdminCoursesTab();
+    }
+
+    function renderAdminCategoriesTab() {
+      const rows = state.categories.map((cat, idx) => `
+        <div class="row" style="margin-bottom:8px;">
+          <input value="${escapeAttr(cat)}" ${cat === "Todas" ? "disabled" : ""} onchange="renameCategory(${idx}, this.value)">
+          ${cat !== "Todas" ? `<button type="button" class="btn-danger" onclick="deleteCategory(${idx})">Remover</button>` : ""}
+        </div>
+      `).join("");
+      document.getElementById("adminTabCategories").innerHTML = `
+        <div class="row" style="margin-bottom:12px;">
+          <input id="newCatInput" placeholder="Nova aba / categoria">
+          <button type="button" class="btn-primary" onclick="addCategory()">Adicionar</button>
+        </div>
+        ${rows}
+      `;
+    }
+
+    function addCategory() {
+      if (!isAuthenticated()) return openRestrictedModal(requestedRole);
+      const val = document.getElementById("newCatInput").value.trim();
+      if (!val || state.categories.includes(val)) return;
+      state.categories.push(val);
+      saveState();
+      renderAdminCategoriesTab();
+    }
+
+    function renameCategory(idx, nextVal) {
+      if (!isAuthenticated()) return openRestrictedModal(requestedRole);
+      const prev = state.categories[idx];
+      const clean = nextVal.trim();
+      if (!clean || prev === "Todas") return;
+      state.categories[idx] = clean;
+      state.courses.forEach(c => { if (c.category === prev) c.category = clean; });
+      saveState();
+      renderAdminCategoriesTab();
+    }
+
+    function deleteCategory(idx) {
+      if (!isAuthenticated()) return openRestrictedModal(requestedRole);
+      const cat = state.categories[idx];
+      if (cat === "Todas") return;
+      state.categories.splice(idx, 1);
+      saveState();
+      renderAdminCategoriesTab();
+    }
+
+    function renderAdminBackupTab() {
+      document.getElementById("adminTabBackup").innerHTML = `
+        <div class="field"><label>JSON Completo do Portal</label><textarea id="jsonArea">${escapeHtml(JSON.stringify(state, null, 2))}</textarea></div>
+        <div class="row">
+          <button type="button" class="btn-primary" onclick="importJson()">Importar JSON</button>
+          <button type="button" onclick="downloadJson()">Descarregar .json</button>
+          <button type="button" class="btn-danger" onclick="resetDefault()">Repor Padrão</button>
+        </div>
+      `;
+    }
+
+    function importJson() {
+      if (!isAuthenticated()) return openRestrictedModal(requestedRole);
+      try {
+        const parsed = JSON.parse(document.getElementById("jsonArea").value);
+        state = {
+          site: { ...DEFAULT_DATA.site, ...(parsed.site || {}) },
+          categories: Array.isArray(parsed.categories) && parsed.categories.length ? parsed.categories : [...DEFAULT_DATA.categories],
+          courses: Array.isArray(parsed.courses) ? parsed.courses : []
+        };
+        saveState();
+        const sess = JSON.parse(sessionStorage.getItem(SESSION_KEY) || "{}");
+        showAdminPanel(sess.email || "admin");
+        alert("JSON importado com sucesso.");
+      } catch {
+        alert("JSON inválido.");
+      }
+    }
+
+    function downloadJson() {
+      if (!isAuthenticated()) return openRestrictedModal(requestedRole);
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "sala-formacao-backup.json";
+      a.click();
+    }
+
+    function resetDefault() {
+      if (!isAuthenticated()) return openRestrictedModal(requestedRole);
+      if (!confirm("Repor dados iniciais?")) return;
+      state = structuredClone(DEFAULT_DATA);
+      saveState();
+      const sess = JSON.parse(sessionStorage.getItem(SESSION_KEY) || "{}");
+      showAdminPanel(sess.email || "admin");
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? "").replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+    }
+    function escapeAttr(str) { return escapeHtml(str); }
+
+    document.getElementById("btnAdmin").addEventListener("click", () => openRestrictedModal("Administrador"));
+    document.getElementById("btnTrainer").addEventListener("click", () => openRestrictedModal("Formador"));
+
+    function renderAll() {
+      applyTheme();
+      renderTabs();
+      renderCourses();
+    }
+
+    renderAll();
+  </script>
 </body>
 </html>
